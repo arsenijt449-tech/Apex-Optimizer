@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>Apex Legends — Снижение пинга и оптимизация сети</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #0b0c0e;
+      font-family: 'Segoe UI', 'Roboto', system-ui, -apple-system, sans-serif;
+      color: #e0e0e0;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .bg-apex {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 20% 20%, rgba(255, 50, 50, 0.08) 0%, transparent 45%),
+                  radial-gradient(circle at 80% 70%, rgba(255, 140, 0, 0.07) 0%, transparent 50%),
+                  radial-gradient(circle at 40% 80%, rgba(220, 20, 60, 0.05) 0%, transparent 40%);
+      background-color: #0b0c0e;
+      z-index: -2;
+    }
+
+    .grid-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: 
+        linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 50px 50px;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    .logo-icon {
+      font-size: 3.2rem;
+      filter: drop-shadow(0 0 12px #ff4444aa);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-size: 2.8rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      background: linear-gradient(180deg, #ffffff 0%, #d0d0d0 90%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 0.5rem;
+      line-height: 1.2;
+    }
+
+    .subtitle {
+      font-size: 1.25rem;
+      font-weight: 500;
+      color: #ff5e5e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .subtitle span {
+      background: rgba(255, 70, 70, 0.15);
+      padding: 0.2rem 1rem;
+      border-radius: 20px;
+      font-size: 1rem;
+      color: #ffaaaa;
+    }
+
+    .card {
+      background: rgba(20, 22, 27, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 2.5rem;
+      padding: 2.5rem 2rem;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 70, 70, 0.3);
+      transition: transform 0.2s ease;
+    }
+
+    .features {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 2rem;
+      margin: 1.8rem 0 2.2rem;
+    }
+
+    .feature-item {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      font-weight: 500;
+      font-size: 1.1rem;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 0.6rem 1.4rem;
+      border-radius: 3rem;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .feature-item i {
+      font-style: normal;
+      font-size: 1.5rem;
+      filter: drop-shadow(0 0 6px #ff3a3a);
+    }
+
+    .ping-info {
+      background: rgba(0, 0, 0, 0.4);
+      border-radius: 2rem;
+      padding: 1.2rem;
+      margin: 1.5rem 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      border: 1px dashed rgba(255, 100, 100, 0.4);
+    }
+
+    .server-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-weight: 600;
+      background: #1e1e24;
+      padding: 0.4rem 1.2rem;
+      border-radius: 2rem;
+    }
+
+    .green-dot {
+      width: 10px;
+      height: 10px;
+      background: #2ecc71;
+      border-radius: 50%;
+      box-shadow: 0 0 12px #2ecc71;
+      display: inline-block;
+    }
+
+    .download-btn {
+      background: linear-gradient(135deg, #d42c2c, #a51d1d);
+      border: none;
+      color: white;
+      font-weight: 700;
+      font-size: 1.5rem;
+      padding: 1.2rem 2rem;
+      border-radius: 3rem;
+      width: 100%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.8rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      box-shadow: 0 10px 20px rgba(200, 30, 30, 0.5);
+      border: 1px solid rgba(255, 120, 120, 0.6);
+      transition: all 0.25s;
+      margin-bottom: 1.5rem;
+      text-decoration: none;
+    }
+
+    .download-btn:hover {
+      background: linear-gradient(135deg, #e63b3b, #b82424);
+      box-shadow: 0 15px 30px rgba(255, 50, 50, 0.7);
+      transform: scale(1.01);
+      border-color: rgba(255, 160, 160, 0.9);
+    }
+
+    .description-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 1.2rem;
+      padding: 1.3rem;
+      margin-bottom: 1.5rem;
+      color: #bbb;
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+
+    .description-box p {
+      margin-bottom: 0.5rem;
+    }
+
+    .description-box p:last-child {
+      margin-bottom: 0;
+    }
+
+    .instruction-box {
+      background: rgba(30, 30, 35, 0.9);
+      border: 1px solid rgba(255, 200, 0, 0.3);
+      border-radius: 1rem;
+      padding: 1.2rem;
+      margin-top: 1.5rem;
+      font-size: 0.9rem;
+      color: #ccc;
+      text-align: left;
+    }
+
+    .instruction-box strong {
+      color: #ffd966;
+    }
+
+    .instruction-box code {
+      background: #2a2a2a;
+      padding: 0.2rem 0.5rem;
+      border-radius: 0.3rem;
+      color: #ff9f43;
+      font-weight: bold;
+    }
+
+    .version-info {
+      text-align: center;
+      margin-top: 1.2rem;
+      color: #aaa;
+      font-size: 0.9rem;
+    }
+
+    .disclaimer {
+      margin-top: 2rem;
+      font-size: 0.8rem;
+      color: #777;
+      text-align: center;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      color: #5a5a5a;
+      font-size: 0.85rem;
+    }
+
+    @media (max-width: 550px) {
+      h1 {
+        font-size: 2rem;
+      }
+      .card {
+        padding: 1.8rem 1.2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-apex"></div>
+  <div class="grid-overlay"></div>
+
+  <div class="container">
+    <div class="header">
+      <div class="logo-icon">⚡🎯</div>
+      <h1>Apex Optimizer</h1>
+      <div class="subtitle">
+        СНИЖЕНИЕ ПИНГА <span>•</span> <span>СТАБИЛЬНЫЙ КОННЕКТ</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="features">
+        <div class="feature-item">
+          <i>🎯</i> Оптимизация маршрута
+        </div>
+        <div class="feature-item">
+          <i>🚀</i> Низкая задержка
+        </div>
+        <div class="feature-item">
+          <i>🔒</i> Защита соединения
+        </div>
+      </div>
+
+      <div class="ping-info">
+        <div class="server-badge">
+          <span class="green-dot"></span> Токио 68ms
+        </div>
+        <div class="server-badge">
+          <span class="green-dot"></span> Франкфурт 42ms
+        </div>
+        <div class="server-badge">
+          <span class="green-dot"></span> Сингапур 89ms
+        </div>
+      </div>
+
+      <!-- Описание работы программы -->
+      <div class="description-box">
+        <p>🔧 <strong>Как это работает:</strong> Утилита использует модифицированный <code>list-general</code> в папке <code>list</code> для перенаправления трафика Apex Legends через оптимальные узлы. Это не классический VPN — программа работает на уровне маршрутизации через кастомный запрет, подменяя стандартные списки маршрутов на оптимизированные.</p>
+        <p>📁 После установки достаточно заменить файл <code>list-general</code> в директории <code>list</code> на предоставленный в архиве — и пинг снизится без лишних настроек.</p>
+      </div>
+
+      <!-- Кнопка скачивания (замените href на вашу ссылку) -->
+      <a href="https://drive.google.com/drive/folders/1bCSUDpQ7PdP-MnasnyLd71dREDp55ESk" 
+         class="download-btn" 
+         id="downloadMainBtn"
+         download>
+        <span>⬇️</span> Скачать для Windows
+      </a>
+
+      <div class="version-info">
+        Версия 3.2.1 • 14 МБ • Бесплатно
+      </div>
+
+      <!-- Инструкция по установке -->
+      <div class="instruction-box">
+        <strong>📋 Инструкция по установке:</strong><br>
+        1. Скачайте официальную версию заперт</code><br>
+        2. Скачайте наши настройки</code><br>
+        3. Найдите файл <code>list-general</code> и замените его на кастомный <code>list-general</code> из скачанного архива<br>
+        4. Перекиньте файл <code>Apex Optimizer.bat</code> в папку с генералами и запустите<br>
+        
+        <br>
+        <strong>💡 Примечание:</strong> Кастомный <code>list-general</code> содержит настроенные правила запрета, которые перенаправляют трафик игры через оптимальные серверы.
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      Удачи встретимся в игре.
+    </div>
+  </div>
+
+  <footer>
+    © 2025 ApexOptimizer — Не аффилировано с Respawn Entertainment.
+  </footer>
+
+  <script>
+    // Отслеживание скачивания
+    document.getElementById('downloadMainBtn').addEventListener('click', function(e) {
+      const fileName = this.href.split('/').pop();
+      console.log('Скачивание начато:', fileName);
+      
+      setTimeout(() => {
+        alert('✅ Загрузка файла "' + fileName + '" началась!\n\nНе забудьте заменить list-general в папке list после установки.');
+      }, 100);
+    });
+  </script>
+</body>
+</html>
